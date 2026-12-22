@@ -1,0 +1,40 @@
+name: Verify public CLI installation
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: linux/amd64
+          - os: macos-26
+            target: darwin/arm64
+          - os: windows-2025
+            target: windows/amd64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - if: runner.os != 'Windows'
+        run: sh install.sh
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./install.ps1
+      - name: Check installed identity and update discovery
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          export PATH="$HOME/.nucleus/bin:$PATH"
+          id=$(nucleus --version --json)
+          jq -e --arg target "$TARGET" '.target == $target' <<< "$id"
+          nucleus update --check --json | jq -e --arg version "$(jq -r .version <<< "$id")" \
+            '.latest == $version and .current == $version and .updated == false'
