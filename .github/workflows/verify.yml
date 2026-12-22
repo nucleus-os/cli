@@ -15,7 +15,7 @@ jobs:
             target: linux/amd64
           - os: macos-26
             target: darwin/arm64
-          - os: windows-2025
+          - os: windows-2025-vs2026
             target: windows/amd64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
