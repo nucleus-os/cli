@@ -1,6 +1,17 @@
 name: Verify public CLI installation
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+      revision:
+        required: true
+        type: string
+      installer:
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -22,6 +33,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
+          repository: nucleus-os/cli
+          ref: ${{ inputs.installer || github.sha }}
           persist-credentials: false
       - if: runner.os != 'Windows'
         run: sh install.sh
@@ -32,9 +45,13 @@ jobs:
         shell: bash
         env:
           TARGET: ${{ matrix.target }}
+          EXPECTED_VERSION: ${{ inputs.version }}
+          EXPECTED_REVISION: ${{ inputs.revision }}
         run: |
           export PATH="$HOME/.nucleus/bin:$PATH"
           id=$(nucleus --version --json)
-          jq -e --arg target "$TARGET" '.target == $target' <<< "$id"
+          jq -e '.target == env.TARGET and
+            (env.EXPECTED_VERSION == "" or .version == env.EXPECTED_VERSION) and
+            (env.EXPECTED_REVISION == "" or .revision == env.EXPECTED_REVISION)' <<< "$id"
           nucleus update --check --json | jq -e --arg version "$(jq -r .version <<< "$id")" \
             '.latest == $version and .current == $version and .updated == false'
