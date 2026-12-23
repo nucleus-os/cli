@@ -77,22 +77,32 @@ Chromium and captures the canvas.
 
 The Linux x86_64 cross build supports a single Swift executable target
 under `Sources` depending only on the Nucleus product, without SwiftPM
-resources or plugins. Use Swift 6.4.4 with lld-link. The CLI verifies
-the Windows archive against the selected SDK. Supply the licensed
-toolchain and runner locally. The CLI does not install them.
+resources or plugins. Install Swift 6.4.4, lld-link, dpkg-deb, tar,
+bubblewrap with overlay support and Xvfb. Run
+`nucleus doctor --platform windows --proton` in the resolved Swift
+package to inspect prerequisites without installing anything.
 
-- Set `NUCLEUS_WINDOWS_ROOT` to a directory containing Swift's Windows
-  SDK at `sdk`, MSVC at `ms/VC/Tools/MSVC/14.44.17.14`, Windows SDK
-  10.0.26100.0 at `kit` and runtime DLLs in `runtime`. The
-  [layout notes](https://github.com/nucleus-os/nucleus/blob/main/collider/internal/fixture/testdata/windows/README.md)
-  describe module maps and case aliases for Linux.
-- Set `NUCLEUS_PROTON_ROOT` to the verified runner tree from Proton
-  Experimental build 27263902. Use the subset of the depot listed in
-  [the runner import](https://github.com/nucleus-os/nucleus/blob/main/collider/internal/winproton/winproton.go).
-- Set `NUCLEUS_TEST_DRM_RENDER_NODE` to the NVIDIA display GPU's render
-  node. Install bubblewrap with overlay support and Xvfb. Interactive
-  launches need X11 or XWayland. A checked launch uses private Xvfb.
-  Each launch uses a disposable prefix without network access.
+Starting with v0.0.4, doctor can install the Windows toolchain and
+GE-Proton in your user cache. Steam is unnecessary. The CLI verifies the
+downloads and checks the installed runner against its pinned SHA-256.
+Only after accepting the Microsoft license, run
+
+```sh
+XWIN_ACCEPT_LICENSE=1 nucleus doctor --platform windows --proton --yes
+```
+
+The license variable is only needed when installing the Microsoft tools.
+To supply existing inputs instead, set `NUCLEUS_WINDOWS_ROOT` to the
+[cross toolchain](https://github.com/nucleus-os/nucleus/blob/main/collider/internal/fixture/testdata/windows/README.md)
+or `NUCLEUS_PROTON_ROOT` to the extracted GE-Proton11-19 runner or
+[normalized Proton Experimental build 27263902](https://github.com/nucleus-os/nucleus/blob/main/collider/internal/winproton/winproton.go).
+Use absolute paths. Doctor leaves these directories alone.
+
+The runner requires an NVIDIA GPU. Doctor reports the selected render
+node. When several GPUs drive displays, set `NUCLEUS_TEST_DRM_RENDER_NODE`
+to the intended GPU's render node. Interactive launches need X11 or
+XWayland. A checked launch uses private Xvfb. Each launch uses a
+disposable prefix without network access.
 
 ```sh
 nucleus doctor --platform windows --proton
